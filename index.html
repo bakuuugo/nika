@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Для тебя</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Georgia, serif;
+      background: #141c1a;
+      color: #362c22;
+    }
+    .world {
+      position: fixed;
+      inset: -14px;
+      overflow: hidden;
+      animation: walkBob 15.5s ease-in-out infinite, dreamBlur 17.5s ease-in-out infinite;
+    }
+    @keyframes walkBob {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(3px, -5px) rotate(0.25deg); }
+      50% { transform: translate(0, 2px) rotate(0deg); }
+      75% { transform: translate(-3px, -4px) rotate(-0.25deg); }
+    }
+    @keyframes dreamBlur {
+      0%, 100% { filter: blur(0px); }
+      38% { filter: blur(1.5px); }
+      58% { filter: blur(0.3px); }
+      80% { filter: blur(1.1px); }
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 3.6s ease;
+    }
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Сцена 1: пруд и кружащийся лотос на кувшинке */
+    .pond-scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(255, 224, 150, 0.34), transparent 46%),
+        radial-gradient(circle at 50% 60%, #244845 0%, #152d2f 65%, #0e1e21 100%);
+    }
+    .lotus-approach {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(0.42);
+      transition: transform 5.4s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+    .lotus-approach.near {
+      transform: scale(1);
+    }
+    .lotus-spin {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      animation: slowSpin 32s linear infinite;
+    }
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .lily-pad {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 36%, #689e64, #3d6d47 68%, #294c34 100%);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.42);
+      clip-path: polygon(50% 50%, 96% 18%, 100% 0, 0 0, 0 100%, 100% 100%, 100% 34%);
+    }
+    .petal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 82px;
+      margin-left: -22px;
+      margin-top: -80px;
+      border: none;
+      border-radius: 75% 75% 45% 45%;
+      background:
+        radial-gradient(circle at 50% 25%, #fff9f2 0%, #f9d8df 56%, #e7a4b5 100%);
+      box-shadow: 0 4px 12px rgba(70, 28, 42, 0.22);
+      transform-origin: 50% 80px;
+      transform: rotate(var(--ang));
+      cursor: pointer;
+      transition: transform 2.3s ease, opacity 2.6s ease;
+    }
+    .petal.plucked {
+      opacity: 0;
+      pointer-events: none;
+      transform: rotate(var(--ang)) translate(38px, -110px) scale(0.75);
+    }
+    .lotus-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      margin: -17px 0 0 -17px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #fff1a8, #e6b24c 72%);
+      box-shadow: 0 0 18px rgba(255, 224, 125, 0.7);
+      pointer-events: none;
+    }
+    .pond-hint {
+      margin-top: 16px;
+      color: #f8ecd5;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Улетающий 5-й лепесток */
+    .flying-petal {
+      position: fixed;
+      left: 50%;
+      top: 52%;
+      width: 42px;
+      height: 76px;
+      margin: -38px 0 0 -21px;
+      border-radius: 75% 75% 45% 45%;
+      background: radial-gradient(circle at 50% 25%, #fff9f2, #f9d5de 60%, #e49fb2);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+    .flying-petal.fly {
+      animation: petalJourney 5.4s cubic-bezier(0.24, 0.78, 0.3, 1) forwards;
+    }
+    @keyframes petalJourney {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      45% { opacity: 1; transform: translate(-28px, -165px) rotate(-26deg) scale(0.86); }
+      100% { opacity: 0.95; transform: translate(16px, 145px) rotate(68deg) scale(0.46); }
+    }
+
+    /* Сцена 2: живописная полянка и две девочки вдалеке */
+    .meadow-scene {
+      background:
+        radial-gradient(ellipse at 54% 34%, rgba(255, 232, 164, 0.92) 0%, rgba(244, 179, 98, 0.55) 26%, transparent 56%),
+        linear-gradient(180deg, #3c4f2a 0%, #7d7c3f 34%, #c6a553 56%, #5d7a36 78%, #2e4522 100%);
+    }
+    .meadow-camera {
+      position: absolute;
+      inset: 0;
+      transform: translateY(8%);
+      transition: transform 4.2s cubic-bezier(0.2, 0.8, 0.25, 1);
+    }
+    .meadow-scene.pan-up .meadow-camera {
+      transform: translateY(-2%);
+    }
+    .painterly-trees {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 24%, rgba(34, 48, 22, 0.88) 0 18%, transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(32, 46, 20, 0.86) 0 19%, transparent 44%),
+        radial-gradient(circle at 26% 78%, rgba(255, 241, 198, 0.34) 0 4%, transparent 10%),
+        radial-gradient(circle at 66% 82%, rgba(255, 220, 210, 0.36) 0 3.5%, transparent 9%),
+        radial-gradient(circle at 74% 74%, rgba(255, 246, 212, 0.32) 0 3%, transparent 8%);
+      filter: blur(2.4px);
+    }
+    .girls-pair {
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      width: 150px;
+      height: 112px;
+      margin-left: -75px;
+      filter: blur(0.6px);
+    }
+    .girl {
+      position: absolute;
+      bottom: 6px;
+      width: 56px;
+      height: 92px;
+    }
+    .girl.left {
+      left: 16px;
+    }
+    .girl.right {
+      right: 16px;
+    }
+    .girl-hair {
+      position: absolute;
+      left: 14px;
+      top: 4px;
+      width: 28px;
+      height: 30px;
+      border-radius: 52% 48% 44% 46%;
+      background: #4e3425;
+      filter: blur(0.4px);
+    }
+    .girl.right .girl-hair {
+      width: 31px;
+      height: 44px;
+      border-radius: 50% 50% 42% 56%;
+      background: linear-gradient(180deg, #f3d28e, #c89752);
+    }
+    .girl-face {
+      position: absolute;
+      left: 19px;
+      top: 12px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f6d8be;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .meadow-scene.wave .girl.right .girl-face {
+      opacity: 1;
+    }
+    .smile-arc {
+      position: absolute;
+      left: 4px;
+      top: 9px;
+      width: 10px;
+      height: 5px;
+      border-bottom: 2px solid #784839;
+      border-radius: 0 0 10px 10px;
+      animation: laughBounce 0.38s ease-in-out infinite alternate;
+    }
+    @keyframes laughBounce {
+      from { transform: scaleY(0.8); }
+      to { transform: scaleY(1.25); }
+    }
+    .girl-dress {
+      position: absolute;
+      left: 6px;
+      top: 32px;
+      width: 44px;
+      height: 54px;
+      border-radius: 44% 44% 26% 26%;
+      background: linear-gradient(180deg, #fff5e6, #dfc8ae);
+      box-shadow: 0 6px 14px rgba(34, 42, 18, 0.25);
+    }
+    .girl.left .girl-dress {
+      background: linear-gradient(180deg, #d7e4ef, #8ba4be);
+    }
+    .wave-arm {
+      position: absolute;
+      right: 2px;
+      top: 28px;
+      width: 8px;
+      height: 28px;
+      border-radius: 99px;
+      background: #f6d8be;
+      transform-origin: bottom center;
+      transform: rotate(16deg);
+    }
+    .meadow-scene.wave .wave-arm {
+      animation: handWave 0.36s ease-in-out infinite alternate;
+    }
+    @keyframes handWave {
+      from { transform: rotate(-28deg); }
+      to { transform: rotate(34deg); }
+    }
+    .voice-caption {
+      position: absolute;
+      left: 50%;
+      top: 39%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(255, 248, 232, 0.86);
+      color: #4b3828;
+      font-size: 16px;
+      font-style: italic;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      white-space: nowrap;
+    }
+    .meadow-scene.wave .voice-caption {
+      opacity: 1;
+    }
+
+    /* Веки */
+    .eyelid {
+      position: fixed;
+      left: 0;
+      width: 100%;
+      height: 0;
+      background: #0c0d10;
+      z-index: 40;
+      transition: height 1.2s ease-in-out;
+    }
+    .eyelid.top { top: 0; }
+    .eyelid.bottom { bottom: 0; }
+    body.eyes-closed .eyelid {
+      height: 52vh;
+    }
+
+    /* Сцена 3: записка, приближается издалека и раскрывается ВЛЕВО */
+    .note-scene {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 12px;
+      background:
+        radial-gradient(circle at 52% 28%, rgba(255, 224, 152, 0.35), transparent 48%),
+        linear-gradient(180deg, #1b2833 0%, #2c4338 64%, #1d2f22 100%);
+    }
+    .note-book {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: stretch;
+      max-width: 96vw;
+      transform: scale(0.18) translateY(90px);
+      opacity: 0;
+      transition: transform 4.2s cubic-bezier(0.2, 0.82, 0.24, 1), opacity 3.5s ease;
+    }
+    .note-scene.near .note-book {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+    .page-front {
+      width: 248px;
+      background: #fbf3e4;
+      border: 2.5px solid #d7be9b;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.45s ease;
+    }
+    .note-book.open-left .page-front {
+      width: 158px;
+      border-radius: 0 18px 18px 0;
+    }
+    .slider-wrap {
+      width: 100%;
+      height: 225px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #eadec8;
+    }
+    .slider {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .slider::-webkit-scrollbar {
+      display: none;
+    }
+    .slider img {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      scroll-snap-align: center;
+      cursor: zoom-in;
+    }
+    .photo-hint {
+      margin: 7px 0 10px;
+      text-align: center;
+      font-size: 11px;
+      color: #7c674f;
+    }
+    .open-left-btn {
+      width: 100%;
+      padding: 10px 8px;
+      border: 2px dashed #c7a97e;
+      border-radius: 12px;
+      background: #f2e4cb;
+      color: #4f3c28;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .note-book.open-left .open-left-btn {
+      display: none;
+    }
+    .page-left {
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0 25px,
+          rgba(186, 158, 122, 0.22) 25px 26px
+        ),
+        #f9efe0;
+      border: 0 solid #d7be9b;
+      border-radius: 18px 0 0 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+      transition: width 1.1s cubic-bezier(0.22, 0.84, 0.26, 1), opacity 1.4s ease, padding 2.1s ease;
+    }
+    .note-book.open-left .page-left {
+      width: 196px;
+      opacity: 1;
+      padding: 14px 12px;
+      border-width: 2.5px 0 2.5px 2.5px;
+    }
+    .letter-text {
+      max-height: 205px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-line;
+      margin-bottom: 12px;
+    }
+    .player-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px;
+      border-radius: 14px;
+      background: #efe1c9;
+      border: 1.5px solid #d5bc96;
+    }
+    .disc {
+      position: relative;
+      flex: 0 0 46px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      padding: 4px;
+      background: radial-gradient(circle, #3d3126 0 64%, #221a13 100%);
+      animation: spinDisc 7s linear infinite;
+      animation-play-state: paused;
+    }
+    .disc.playing {
+      animation-play-state: running;
+    }
+    .disc img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+    .disc::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f9efe0;
+      border: 1.5px solid #8a6b46;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .play-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      border-radius: 10px;
+      background: #b98b55;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .photo-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      background: rgba(18, 14, 10, 0.9);
+    }
+    .photo-modal.open {
+      display: flex;
+    }
+    .photo-modal img {
+      max-width: 92vw;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 24px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="world">
+    <div class="scene pond-scene active" id="pondScene">
+      <div class="lotus-approach" id="lotusApproach">
+        <div class="lotus-spin">
+          <div class="lily-pad"></div>
+          <button class="petal" type="button" style="--ang: 0deg" aria-label="Лепесток 1"></button>
+          <button class="petal" type="button" style="--ang: 45deg" aria-label="Лепесток 2"></button>
+          <button class="petal" type="button" style="--ang: 90deg" aria-label="Лепесток 3"></button>
+          <button class="petal" type="button" style="--ang: 135deg" aria-label="Лепесток 4"></button>
+          <button class="petal" type="button" style="--ang: 180deg" aria-label="Лепесток 5"></button>
+          <button class="petal" type="button" style="--ang: 225deg" aria-label="Лепесток 6"></button>
+          <button class="petal" type="button" style="--ang: 270deg" aria-label="Лепесток 7"></button>
+          <button class="petal" type="button" style="--ang: 315deg" aria-label="Лепесток 8"></button>
+          <div class="lotus-core"></div>
+        </div>
+      </div>
+      <div class="pond-hint">нажми на любой лепесток</div>
+    </div>
+
+    <div class="scene meadow-scene" id="meadowScene">
+      <div class="meadow-camera">
+        <div class="painterly-trees"></div>
+        <div class="voice-caption">«иди к нам»</div>
+        <div class="girls-pair">
+          <div class="girl left">
+            <div class="girl-hair"></div>
+            <div class="girl-dress"></div>
+          </div>
+          <div class="girl right">
+            <div class="girl-hair"></div>
+            <div class="girl-face">
+              <span class="smile-arc"></span>
+            </div>
+            <div class="wave-arm"></div>
+            <div class="girl-dress"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scene note-scene" id="noteScene">
+      <div class="note-book" id="noteBook">
+        <div class="page-front">
+          <div class="slider-wrap">
+            <div class="slider">
+              <img src="photo1.jpg" alt="Фото 1">
+              <img src="photo2.jpg" alt="Фото 2">
+              <img src="photo3.jpg" alt="Фото 3">
+              <img src="photo4.jpg" alt="Фото 4">
+              <img src="photo5.jpg" alt="Фото 5">
+              <img src="photo6.jpg" alt="Фото 6">
+              <img src="photo7.jpg" alt="Фото 7">
+              <img src="photo8.jpg" alt="Фото 8">
+              <img src="photo9.jpg" alt="Фото 9">
+              <img src="photo10.jpg" alt="Фото 10">
+            </div>
+          </div>
+          <div class="photo-hint">листай фотки</div>
+          <button class="open-left-btn" id="openLeftBtn" type="button">← раскрыть влево</button>
+        </div>
+
+        <div class="page-left">
+          <div class="letter-text">с новым годоом!! еее ураа эщкереее! поздравляю тебя с тем, что ты умничка, ведь ты справилась с прошлым годом! я тобой так горжусь! улыбок тебе желаю и все самого самого лучшегооо и сиськи тожжж желаю и попу как у ким! чтобы твои все все все все все все все мечты посбывались и все все все все все все все было хорошооооо! спасибо тебе за все, что ты делала для меня и за то, что ты есть!! С НОВИ ГОДОООМММММ ЕЕЕЕЕЕЕЕЁ!! оставайся собой всегда, это заставляет улыбаться! я тебя ценю, даже если этого видно! надкюсь, ты найдешь себе хороших друзей!
+             </div>
+          <div class="player-box">
+            <div class="disc" id="disc">
+              <img src="cover.jpg" alt="Обложка песни">
+            </div>
+            <button class="play-btn" id="playBtn" type="button">Включить</button>
+            <audio id="song" src="song.mp3" preload="metadata"></audio>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flying-petal" id="flyingPetal"></div>
+  <div class="eyelid top"></div>
+  <div class="eyelid bottom"></div>
+  <audio id="voiceClip" src="voice.mp3" preload="auto"></audio>
+
+  <div class="photo-modal" id="photoModal">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Закрыть">×</button>
+    <img id="modalImg" src="" alt="Фото полностью">
+  </div>
+
+  <script>
+    const lotusApproach = document.getElementById('lotusApproach');
+    const pondScene = document.getElementById('pondScene');
+    const meadowScene = document.getElementById('meadowScene');
+    const noteScene = document.getElementById('noteScene');
+    const noteBook = document.getElementById('noteBook');
+    const flyingPetal = document.getElementById('flyingPetal');
+    const openLeftBtn = document.getElementById('openLeftBtn');
+    const voiceClip = document.getElementById('voiceClip');
+    const disc = document.getElementById('disc');
+    const song = document.getElementById('song');
+    const playBtn = document.getElementById('playBtn');
+    const photoModal = document.getElementById('photoModal');
+    const modalImg = document.getElementById('modalImg');
+    const modalClose = document.getElementById('modalClose');
+
+    let pluckedCount = 0;
+    let audioCtx = null;
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        lotusApproach.classList.add('near');
+      });
+    });
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playComeToUs() {
+      const p = voiceClip.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () {
+          if (!('speechSynthesis' in window)) return;
+          const utter = new SpeechSynthesisUtterance('иди к нам');
+          utter.lang = 'ru-RU';
+          utter.pitch = 1.28;
+          utter.rate = 0.9;
+          const voices = speechSynthesis.getVoices();
+          const ruFemale = voices.find(function (v) {
+            return v.lang.startsWith('ru') && /irina|svetlana|milena|katya|google/i.test(v.name);
+          });
+          if (ruFemale) utter.voice = ruFemale;
+          speechSynthesis.speak(utter);
+        });
+      }
+    }
+
+    function playEarRing() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(3450, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.085, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 2.55);
+    }
+
+    document.querySelectorAll('.petal').forEach(function (petal) {
+      petal.addEventListener('click', function () {
+        if (petal.classList.contains('plucked') || pluckedCount >= 5) return;
+        unlockAudio();
+        pluckedCount += 1;
+        petal.classList.add('plucked');
+
+        if (pluckedCount === 5) {
+          flyingPetal.classList.add('fly');
+          setTimeout(function () {
+            pondScene.classList.remove('active');
+            meadowScene.classList.add('active');
+            requestAnimationFrame(function () {
+              meadowScene.classList.add('pan-up');
+            });
+          }, 1800);
+
+          setTimeout(function () {
+            meadowScene.classList.add('wave');
+            playComeToUs();
+          }, 4800);
+
+          setTimeout(function () {
+            playEarRing();
+            document.body.classList.add('eyes-closed');
+          }, 8000);
+
+          setTimeout(function () {
+            meadowScene.classList.remove('active');
+            noteScene.classList.add('active');
+            document.body.classList.remove('eyes-closed');
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                noteScene.classList.add('near');
+              });
+            });
+          }, 10500);
+        }
+      });
+    });
+
+    openLeftBtn.addEventListener('click', function () {
+      noteBook.classList.add('open-left');
+    });
+
+    playBtn.addEventListener('click', function () {
+      if (song.paused) {
+        song.play();
+        playBtn.textContent = 'Пауза';
+        disc.classList.add('playing');
+      } else {
+        song.pause();
+        playBtn.textContent = 'Включить';
+        disc.classList.remove('playing');
+      }
+    });
+    song.addEventListener('ended', function () {
+      playBtn.textContent = 'Включить';
+      disc.classList.remove('playing');
+    });
+
+    document.querySelectorAll('.slider img').forEach(function (img) {
+      img.addEventListener('click', function () {
+        modalImg.src = img.src;
+        photoModal.classList.add('open');
+      });
+    });
+    modalClose.addEventListener('click', function () {
+      photoModal.classList.remove('open');
+    });
+    photoModal.addEventListener('click', function (e) {
+      if (e.target === photoModal) {
+        photoModal.classList.remove('open');
+      }
+    });
+  </script>
+</body>
+</html> 
